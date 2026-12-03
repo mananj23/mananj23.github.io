@@ -1,95 +1,142 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Prisoner's dilemma arena · Manan Jindal</title><meta name="description" content="Build a memory-one strategy, play it against twelve classics under noise, and see whether it survives evolution. Exact expected payoffs, no sampling.">
+<title>The Trust Arena · Manan Jindal</title>
+<meta name="description" content="Play the iterated prisoner's dilemma against three opponents, watch your own choices turned into a strategy, and find out whether it survives 300 generations of evolution. Exact expected payoffs, no sampling.">
+<meta property="og:title" content="The Trust Arena · Manan Jindal">
+<meta property="og:description" content="Play thirty rounds. I turn your choices into a strategy. Then we find out whether it survives evolution.">
+<meta property="og:image" content="https://mananj23.github.io/og.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="preload" href="assets/fonts/funnel-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts/fonts.css">
 <link rel="stylesheet" href="site.css">
 <style>
-.ar-grid{display:grid;gap:var(--s-5,20px);grid-template-columns:1fr;margin:28px 0}
-@media(min-width:860px){.ar-grid{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
-.ar-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
-.ar-card h3{margin:0 0 4px;font-size:15px}
-.ar-hint{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
-.ar-row{margin:0 0 14px}
-.ar-row label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;margin-bottom:6px}
-.ar-row label b{font-family:var(--mono);font-weight:500;color:var(--ink)}
-.ar-row label i{font-style:normal;color:var(--muted);font-size:12px}
-.ar-row input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
-.ar-val{font-family:var(--mono);color:var(--cyan);font-size:13px}
-.ar-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
-.ar-presets button{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
-.ar-presets button:hover{border-color:var(--cyan);color:var(--cyan)}
-.ar-run{font:inherit;font-size:14px;width:100%;padding:11px;border-radius:9px;border:1px solid var(--cyan);background:var(--cyan);color:var(--bg);cursor:pointer;font-weight:600}
-.ar-run:disabled{opacity:.55;cursor:progress}
-table.ar-tbl{width:100%;border-collapse:collapse;font-size:13px}
-table.ar-tbl th,table.ar-tbl td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line2)}
-table.ar-tbl th:first-child,table.ar-tbl td:first-child{text-align:left}
-table.ar-tbl th{color:var(--muted);font-weight:500;font-size:12px}
-table.ar-tbl td.n{font-family:var(--mono)}
-table.ar-tbl tr.win td.n:nth-child(2){color:var(--mint)}
-table.ar-tbl tr.lose td.n:nth-child(2){color:var(--amber)}
-.ar-tests{display:grid;gap:10px;margin:18px 0 0}
-.ar-test{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
-.ar-test b{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line);color:var(--muted)}
-.ar-test.pass b{background:var(--mint);color:var(--bg)}
-.ar-test.fail b{background:var(--amber);color:var(--bg)}
-.ar-test span{font-size:13px;line-height:1.5}
-.ar-test em{font-style:normal;color:var(--muted);display:block;margin-top:2px;font-size:12px}
-.ar-sum{font-family:var(--mono);font-size:13px;color:var(--muted);margin:14px 0 0}
-.ar-sum b{color:var(--ink)}
+.ar{max-width:860px;margin:0 auto;padding:0 max(18px,env(safe-area-inset-left,0px))}
+.ar-act{border:1px solid var(--line);border-radius:16px;background:var(--bg2);padding:24px 22px;margin:0 0 18px;scroll-margin-top:78px;transition:opacity .4s ease,border-color .4s ease,background .4s ease}
+.ar-act[data-state="idle"]{opacity:.4}
+.ar-act[data-state="live"]{opacity:1;border-color:var(--line2);background:var(--bg)}
+.ar-act[data-state="done"]{opacity:.8}
+.ar-act>h2{margin:0 0 5px;font-size:21px;letter-spacing:-.01em}
+.ar-step{font:500 11px/1 var(--mono);color:var(--cyan);letter-spacing:.09em;text-transform:uppercase;margin:0 0 9px}
+.ar-sub{color:var(--muted);font-size:15px;margin:0 0 18px;line-height:1.6}
+.ar-sub b{color:var(--ink)}
+
+.ar-foe{display:flex;gap:15px;align-items:center;padding:13px 15px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin:0 0 16px}
+.ar-face{flex:0 0 auto;width:50px;height:50px;border-radius:14px;display:grid;place-items:center;font:600 15px/1 var(--mono);background:var(--mint);color:#0f3d26}
+.ar-foe[data-mood="hostile"] .ar-face{background:#FFD9B8;color:#6b3f00}
+.ar-foe[data-mood="tricky"] .ar-face{background:#E2E9FF;color:#1b3f7a}
+.ar-foe h3{margin:0;font-size:16px}
+.ar-foe p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+
+.ar-board{display:grid;gap:13px;grid-template-columns:1fr}
+@media(min-width:700px){.ar-board{grid-template-columns:1fr 196px}}
+.ar-tape,.ar-score{border:1px solid var(--line);border-radius:12px;background:var(--bg);padding:13px}
+.ar-tape .lbl{font:500 10.5px/1 var(--mono);color:var(--dim);letter-spacing:.08em;text-transform:uppercase;display:block;margin:0 0 7px}
+.ar-seq{display:flex;gap:5px;flex-wrap:wrap;min-height:28px}
+.ar-mv{width:27px;height:27px;border-radius:8px;display:grid;place-items:center;font:600 12px/1 var(--mono);border:1px solid var(--line2);background:var(--bg2);color:var(--muted);animation:pop .2s ease}
+.ar-mv[data-m="c"]{background:var(--mint);border-color:#7ae0ab;color:#0f3d26}
+.ar-mv[data-m="d"]{background:#FFE2C6;border-color:#f0c293;color:#6b3f00}
+.ar-mv[data-flip="1"]{box-shadow:0 0 0 2px var(--amber) inset}
+@keyframes pop{from{transform:scale(.55);opacity:0}to{transform:scale(1);opacity:1}}
+.ar-score div{display:flex;justify-content:space-between;align-items:baseline;gap:10px;padding:4px 0}
+.ar-score b{font:600 21px/1 var(--mono);color:var(--ink);transition:color .25s}
+.ar-score b[data-up="1"]{color:var(--cyan)}
+.ar-score span{font-size:13px;color:var(--muted)}
+.ar-choices{display:flex;gap:10px;margin:15px 0 0}
+.ar-btn{flex:1;font:inherit;font-size:15px;font-weight:600;padding:14px 12px;border-radius:12px;border:1.5px solid var(--line2);background:var(--bg);color:var(--ink);cursor:pointer;transition:border-color .15s,transform .08s}
+.ar-btn:hover:not(:disabled){border-color:var(--cyan)}
+.ar-btn:active:not(:disabled){transform:translateY(1px)}
+.ar-btn:disabled{opacity:.38;cursor:default}
+.ar-btn small{display:block;font-weight:400;font-size:12px;color:var(--muted);margin-top:3px}
+.ar-note{font:13px/1.5 var(--mono);color:var(--amber);min-height:20px;margin:10px 0 0}
+#gnote{color:var(--dim)}
+#gnote[data-warn="1"]{color:var(--amber)}
+.ar-go{font:inherit;font-size:15px;font-weight:600;padding:13px 22px;border-radius:11px;border:1.5px solid var(--cyan);background:var(--cyan);color:#fff;cursor:pointer}
+.ar-go:disabled{opacity:.4;cursor:default}
+.ar-ghost{background:none;color:var(--cyan)}
+
+.ar-genes{display:grid;gap:13px;margin:0 0 14px}
+.ar-gene{padding:11px 13px;border:1px solid var(--line);border-radius:11px;background:var(--bg)}
+.ar-gene[data-unseen="1"]{border-color:var(--amber);background:#FFFBF5}
+.ar-gene label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13.5px;margin-bottom:7px;flex-wrap:wrap}
+.ar-gene i{font-style:normal;color:var(--dim);font:11.5px var(--mono)}
+.ar-gene[data-unseen="1"] i{color:var(--amber)}
+.ar-gene b{font:500 13px/1 var(--mono);color:var(--cyan)}
+.ar-gene input{width:100%;accent-color:var(--cyan);cursor:pointer;margin:0}
+
+.ar-like{display:flex;gap:13px;align-items:center;padding:13px 15px;border:1px solid var(--line2);border-radius:12px;background:var(--card);margin:0 0 16px}
+.ar-like .ar-face{background:var(--bg2);color:var(--ink);border:1px solid var(--line2)}
+.ar-like h3{margin:0;font-size:15px}
+.ar-like p{margin:3px 0 0;color:var(--muted);font-size:13.5px;line-height:1.5}
+.ar-pct{margin:0 0 20px;padding:15px 17px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ar-pct b{font:600 30px/1 var(--mono);color:var(--cyan);display:block;margin-bottom:5px}
+.ar-pct span{font-size:13.5px;color:var(--muted);line-height:1.55;display:block}
+
+.ar-bars{display:grid;gap:5px}
+.ar-bar{display:grid;grid-template-columns:86px 1fr 46px;gap:9px;align-items:center;font-size:12.5px}
+.ar-bar i{font-style:normal;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ar-bar u{text-decoration:none;position:relative;height:16px;display:block;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}
+.ar-bar u s{position:absolute;top:50%;left:0;width:11px;height:11px;margin:-5.5px 0 0 -5.5px;border-radius:50%;background:var(--dim);border:2px solid var(--bg);transition:left .55s cubic-bezier(.2,.8,.2,1)}
+.ar-bar[data-you="1"] i{color:var(--ink);font-weight:600}
+.ar-bar[data-you="1"] u s{background:var(--cyan);width:15px;height:15px;margin:-7.5px 0 0 -7.5px}
+.ar-axis{display:grid;grid-template-columns:86px 1fr 46px;gap:9px;font:10.5px var(--mono);color:var(--dim);margin:0 0 4px}
+.ar-axis em{grid-column:2;display:flex;justify-content:space-between;font-style:normal}
+.ar-axlbl{font:11px var(--mono);color:var(--dim);margin:8px 0 0;padding-left:95px}
+.ar-bar b{font:500 12px/1 var(--mono);text-align:right;color:var(--muted)}
+.ar-chart{display:block;width:100%;height:auto;margin:14px 0 0;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+.ar-legend{display:flex;flex-wrap:wrap;gap:5px 15px;font:11.5px var(--mono);color:var(--muted);margin:10px 0 0}
+.ar-legend span{display:flex;align-items:center;gap:5px}
+.ar-legend u{text-decoration:none;width:10px;height:3px;border-radius:2px;display:inline-block}
+.ar-verdict{display:grid;gap:9px;margin:20px 0 0}
+.ar-v{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:var(--bg2)}
+.ar-v i{flex:0 0 auto;width:21px;height:21px;border-radius:50%;display:grid;place-items:center;font:600 11px/1 var(--mono);font-style:normal;background:var(--line2);color:#fff}
+.ar-v[data-ok="1"] i{background:var(--cyan)}
+.ar-v[data-ok="0"] i{background:var(--amber)}
+.ar-v p{margin:0;font-size:13.5px;line-height:1.55}
+.ar-v p em{font-style:normal;display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
+.ar-fail{color:var(--amber);font-size:14px;margin:0}
+.ar-tbl{width:100%;border-collapse:collapse;font:12.5px var(--mono);margin:12px 0 0}
+.ar-tbl th,.ar-tbl td{text-align:right;padding:5px 7px;border-bottom:1px solid var(--line)}
+.ar-tbl th:first-child,.ar-tbl td:first-child{text-align:left}
+.ar-tbl th{color:var(--dim);font-weight:500;font-size:11px;letter-spacing:.05em;text-transform:uppercase}
+.ar-tbl tr[data-you="1"] td{color:var(--ink);font-weight:600}
+details.ar-more{margin:14px 0 0}
+details.ar-more summary{cursor:pointer;font-size:13.5px;color:var(--cyan);font-weight:600}
 </style></head><body>
 <div class="top"><div class="wrap"><a href="index.html"><i aria-hidden="true"></i>Manan Jindal</a><a class="back" href="index.html#work">← All work</a></div></div>
 <main>
 <header class="intro"><div class="wrap">
 <p class="eyebrow">Interactive · Game theory chapter, IIT Kanpur</p>
-<h1>Build a strategy. See if it survives.</h1>
-<p class="dek">The iterated prisoner's dilemma with noise. Set five probabilities, play your strategy against twelve classics, and watch winning the tournament and surviving evolution pull in opposite directions.</p>
-<div class="facts">
-<div><b class="c">0</b><span>samples — every payoff is an exact expectation</span></div>
-<div><b>12</b><span>opponents, from Tit for Tat to Extort-2</span></div>
-<div><b>5%</b><span>noise: every intended move can flip</span></div>
-<div><b>2 / 3</b><span>the most any memory-one strategy reaches — the third is a trade-off, not a gap</span></div>
-</div></div></header>
+<h1>The Trust Arena</h1>
+<p class="dek">Play thirty rounds against three very different opponents. I will turn your own choices into a strategy, enter it into a tournament against twelve classics, and find out whether it survives three hundred generations of evolution.</p>
+</div></header>
 
-<article><div class="wrap">
-
-<div class="ar-grid">
-  <div class="ar-card">
-    <h3>Your strategy</h3>
-    <p class="ar-hint">A memory-one agent. Each slider is the chance you cooperate, given what happened last round.</p>
-    <div class="ar-presets" id="presets"></div>
-    <div class="ar-row"><label><b>after we both cooperated</b><span class="ar-val" id="v0">1.00</span></label><input type="range" id="p0" min="0" max="1" step="0.01" value="1"></div>
-    <div class="ar-row"><label><b>I cooperated, they defected</b><span class="ar-val" id="v1">0.00</span></label><input type="range" id="p1" min="0" max="1" step="0.01" value="0"></div>
-    <div class="ar-row"><label><b>I defected, they cooperated</b><span class="ar-val" id="v2">1.00</span></label><input type="range" id="p2" min="0" max="1" step="0.01" value="1"></div>
-    <div class="ar-row"><label><b>after we both defected</b><span class="ar-val" id="v3">0.00</span></label><input type="range" id="p3" min="0" max="1" step="0.01" value="0"></div>
-    <div class="ar-row"><label><b>first move</b><i>no history yet</i><span class="ar-val" id="vf">1.00</span></label><input type="range" id="pf" min="0" max="1" step="0.01" value="1"></div>
-    <button class="ar-run" id="run">Run the full tournament</button>
-  </div>
-
-  <div class="ar-card">
-    <h3>Head to head</h3>
-    <p class="ar-hint">Average points per round over 200 rounds, updating as you move the sliders. Three for mutual cooperation, five for a successful defection, one if you both defect.</p>
-    <table class="ar-tbl"><thead><tr><th>opponent</th><th>you</th><th>them</th><th>you cooperate</th></tr></thead><tbody id="tb"></tbody></table>
-    <p class="ar-sum" id="sum"></p>
-    <div class="ar-tests" id="tests"></div>
-  </div>
+<div class="ar" id="ar">
+  <noscript><p class="ar-fail" style="padding:22px;border:1px solid var(--line);border-radius:14px">The arena needs JavaScript to run. The written findings below need nothing.</p></noscript>
 </div>
 
-<h2>The three challenges, and why you cannot pass all of them</h2>
-<p>The first asks whether you top a round-robin on mean score. The second asks whether a population of copies of your strategy, competing with the rest under replicator dynamics, is dominant after 300 generations. The third drops you into a field that is 84% hostile — always-defect, extortionate and probing strategies — and asks whether you still take the majority.</p>
-<p>I swept 8,192 strategies across the five probabilities. <strong>200 of them reach rank 1. Not one of those 200 passes either of the other two.</strong> The best result anywhere in the sweep was two out of three.</p>
-<div class="callout"><b>Every round-robin winner defects after mutual cooperation. That is how it tops the table — it exploits the cooperative strategies — and that is exactly why it is wiped out once the cooperators are gone and it has only itself to play.</b></div>
-<p>So the three are not a checklist. They are a trade-off you can move along but not escape, and finding where you want to sit on it is the actual exercise. If you want a target: <code>[1.00, 0.10, 1.00, 0.70]</code> opening with cooperation passes the second and third and lands fourth in the round-robin.</p>
+<article><div class="wrap">
+<h2>Nothing passes all three</h2>
+<p>I swept a grid of <strong>8,192 strategies</strong> — eight levels for each of the four probabilities, both opening moves — through all three challenges. The counts are not close to each other:</p>
+<ul class="facts">
+<li><b>201</b> win the round-robin on mean score</li>
+<li><b>612</b> survive the hostile field</li>
+<li><b>32</b> take over the population</li>
+<li><b>0</b> do all three</li>
+</ul>
+<p>The interesting part is where the overlaps are. Winning the round-robin and surviving the hostile field go together easily — 111 strategies do both. Winning the round-robin and <em>taking over the population</em> almost never do: out of 8,192, exactly <strong>one</strong> strategy manages both, and it is wiped out in the hostile field.</p>
+<div class="callout"><b>So the tension is not between being nice and being nasty. It is between winning a tournament and founding a population. The strategies that top the table do it by exploiting cooperators, which is precisely why they starve once they are surrounded by copies of themselves.</b></div>
+<p>If you want a target to aim at, <code>[1.00, 0.14, 1.00, 0.57]</code> opening with cooperation passes both evolutionary tests and still comes fourth of thirteen on score. Two out of three is the ceiling, and 7,468 of the 8,192 — more than nine in ten — clear nothing at all.</p>
 
-<h2>Why there is no randomness here</h2>
-<p>Each strategy is a small finite-state machine, so a match between two of them is a Markov chain on the joint state. Rather than simulating rounds and averaging, the engine propagates the joint state distribution forward and reads off the exact expected payoff. No sampling, no seed, no variance — move a slider by 0.01 and the change you see is real rather than noise.</p>
-<p>That matters more than it sounds. With 5% noise and 200 rounds, a sampled tournament needs thousands of repeats before the difference between two similar strategies is distinguishable from the sampling error. Computing the expectation directly removes the question.</p>
+<h2>There is no randomness in the results</h2>
+<p>Each strategy is a small finite-state machine, so a match between two of them is a Markov chain on the joint state. Rather than simulating rounds and averaging, the engine propagates the joint state distribution forward and reads off the exact expected payoff.</p>
+<p>That matters more than it sounds. With 5% noise over 200 rounds, a sampled tournament needs thousands of repeats before the gap between two similar strategies separates from sampling error. Computing the expectation directly removes the question — move a slider by 0.01 and the change you see is real, not a reseed.</p>
+<p>The thirty hand-played rounds are the one place dice are thrown, because watching your own move come out wrong is the only way to feel what the noise does.</p>
 
 <h2>Where it came from</h2>
-<p>I founded IIT Kanpur's game theory chapter and taught it through games played live, which works until someone asks whether a strategy that just won would keep winning. This is the version of that question you can answer rather than argue about.</p>
+<p>I founded IIT Kanpur's game theory chapter and taught it through games played live, which works right up until someone asks whether the strategy that just won would keep winning. This is the version of that question you can answer instead of argue about.</p>
 
 <h2>Stack</h2>
-<p><code>JavaScript</code> <code>finite-state strategies</code> <code>Markov chains on joint state</code> <code>replicator dynamics</code> <code>no dependencies</code></p>
+<p><code>JavaScript</code> <code>finite-state strategies</code> <code>Markov chains on joint state</code> <code>replicator dynamics</code> <code>no dependencies, no build step</code></p>
 
 <div class="next"><a href="index.html#work">← Back to all work</a><a href="precision.html">Next: the precision study →</a></div>
 </div></article></main>
@@ -98,94 +145,303 @@ table.ar-tbl tr.lose td.n:nth-child(2){color:var(--amber)}
 <script src="arena-engine.js"></script>
 <script>
 (function(){
-  var ids=['p0','p1','p2','p3','pf'], el={}, out={};
-  ids.forEach(function(k){ el[k]=document.getElementById(k); });
-  ['v0','v1','v2','v3','vf'].forEach(function(k){ out[k]=document.getElementById(k); });
-  var tb=document.getElementById('tb'), sum=document.getElementById('sum'),
-      tests=document.getElementById('tests'), run=document.getElementById('run'),
-      presets=document.getElementById('presets');
+'use strict';
+var root=document.getElementById('ar');
+if(typeof Arena==='undefined'){ root.innerHTML='<p class="ar-fail" style="padding:22px;border:1px solid var(--line);border-radius:14px">The arena engine did not load, so the game cannot run. The written findings below are unaffected.</p>'; return; }
 
-  if(typeof Arena==='undefined'){
-    sum.textContent='The arena engine did not load.';
-    return;
-  }
+var C=0,D=1,EPS=0.05,ROUNDS=10;
+var FOES=[
+  {key:'TFT',   mood:'fair',    step:'Round one',   head:'Meet someone fair',            blurb:'Each round you both choose. Cooperate together and you each take <b>3</b>. Defect while they cooperate and you take <b>5</b>, they take nothing. Both defect and you each scrape <b>1</b>. One move in twenty comes out wrong by accident — that is the part that makes this hard.'},
+  {key:'ALLD',  mood:'hostile', step:'Round two',   head:'Now someone who is not',        blurb:'Same rules, new opponent. This one is here to find out what you do when kindness is not returned.'},
+  {key:'PROBER',mood:'tricky',  step:'Round three', head:'And someone testing you',       blurb:'This one opens politely, then takes one deliberate swing at you early to see whether you will hit back. What it does for the rest of the match depends on your answer.'}
+];
+// mean score of each of the 8,192 swept strategies, at percentiles 0..100
+var PCTL=[1.905,1.963,1.981,1.996,2.013,2.023,2.033,2.041,2.049,2.053,2.058,2.063,2.068,2.073,2.078,2.083,2.088,2.091,2.094,2.1,2.104,2.109,2.114,2.12,2.125,2.13,2.134,2.138,2.142,2.145,2.148,2.151,2.154,2.156,2.159,2.162,2.165,2.168,2.171,2.173,2.176,2.179,2.182,2.185,2.187,2.19,2.192,2.195,2.197,2.199,2.201,2.203,2.205,2.207,2.21,2.212,2.214,2.216,2.217,2.22,2.221,2.223,2.225,2.227,2.228,2.23,2.232,2.233,2.235,2.236,2.238,2.239,2.241,2.243,2.244,2.246,2.247,2.249,2.25,2.251,2.253,2.255,2.256,2.257,2.259,2.26,2.262,2.264,2.266,2.268,2.271,2.273,2.276,2.279,2.283,2.288,2.293,2.299,2.308,2.322,2.361];
+var HUE=['#1F5FA8','#C2571A','#2E8B6B','#9B3A7D'], ME='#111111', GRAY='#D2D5D0';
+var LABEL=['we both cooperated','I cooperated and they defected','I defected and they cooperated','we both defected'];
 
-  var PRESETS={
-    'Tit for Tat':[1,0,1,0,1], 'Generous TFT':[1,.35,1,.35,1],
-    'Win-Stay Lose-Shift':[1,0,0,1,1], 'Grim':[1,0,0,0,1],
-    'Always defect':[0,0,0,0,0], 'Always cooperate':[1,1,1,1,1]
-  };
-  Object.keys(PRESETS).forEach(function(name){
-    var b=document.createElement('button');
-    b.type='button'; b.textContent=name;
-    b.addEventListener('click',function(){
-      var v=PRESETS[name];
-      ids.forEach(function(k,i){ el[k].value=v[i]; });
-      draw(); clearTests();
-    });
-    presets.appendChild(b);
+var rnd=Arena.rng((Date.now()^0x9E3779B9)>>>0);
+var counts, openers, genes, first, cur, touched;
+
+function el(tag,cls,html){ var e=document.createElement(tag); if(cls)e.className=cls; if(html!=null)e.innerHTML=html; return e; }
+function qs(s){ return root.querySelector(s); }
+
+// ---------- build the page -----------------------------------------------
+function build(){
+  root.innerHTML='';
+  FOES.forEach(function(f,k){
+    var s=Arena.LIB[f.key];
+    var a=el('section','ar-act'); a.id='act'+k; a.dataset.state=k===0?'live':'idle';
+    a.innerHTML='<p class="ar-step">'+f.step+'</p><h2>'+f.head+'</h2><p class="ar-sub">'+f.blurb+'</p>'+
+      '<div class="ar-foe" data-mood="'+f.mood+'"><div class="ar-face">'+s.short+'</div><div><h3>'+s.name+'</h3><p>'+s.rule+'</p></div></div>'+
+      '<div class="ar-board"><div class="ar-tape"><span class="lbl">You</span><div class="ar-seq" data-me="'+k+'"></div>'+
+      '<span class="lbl" style="margin-top:11px">Them</span><div class="ar-seq" data-op="'+k+'"></div></div>'+
+      '<div class="ar-score"><div><span>You</span><b data-sa="'+k+'">0</b></div><div><span>Them</span><b data-sb="'+k+'">0</b></div>'+
+      '<div><span>Round</span><b data-rd="'+k+'" style="font-size:15px">0 / '+ROUNDS+'</b></div></div></div>'+
+      '<div class="ar-choices"><button class="ar-btn" data-play="'+k+'" data-mv="0">Cooperate<small>share the gain</small></button>'+
+      '<button class="ar-btn" data-play="'+k+'" data-mv="1">Defect<small>take the gain</small></button></div>'+
+      '<p class="ar-note" data-note="'+k+'"></p>';
+    root.appendChild(a);
   });
 
-  function read(){
-    var p=[+el.p0.value,+el.p1.value,+el.p2.value,+el.p3.value];
-    return {p:p, first:+el.pf.value};
-  }
-  function fmt(x){ return (Math.round(x*100)/100).toFixed(2); }
+  var a3=el('section','ar-act'); a3.id='actGenes'; a3.dataset.state='idle';
+  a3.innerHTML='<p class="ar-step">Your strategy</p><h2>Here you are, as a machine</h2>'+
+    '<p class="ar-sub">Four numbers describe most of what you just did: how likely you were to cooperate, given how the round before went. These are read off your own choices, not chosen for you.</p>'+
+    '<div class="ar-genes" id="genes"></div><p class="ar-note" id="gnote"></p>'+
+    '<button class="ar-go" id="toTour" disabled>Enter the tournament →</button>';
+  root.appendChild(a3);
 
-  function draw(){
-    var s=read();
-    ['v0','v1','v2','v3'].forEach(function(k,i){ out[k].textContent=fmt(s.p[i]); });
-    out.vf.textContent=fmt(s.first);
-    var rows;
-    try { rows=Arena.preview(s.p,s.first); }
-    catch(e){ sum.textContent='Could not evaluate that strategy.'; return; }
-    tb.innerHTML='';
-    var mine=0;
-    rows.forEach(function(r){
-      mine+=r.you;
-      var tr=document.createElement('tr');
-      tr.className = r.you>r.them+1e-9 ? 'win' : (r.you<r.them-1e-9 ? 'lose' : '');
-      tr.innerHTML='<td>'+(Arena.LIB[r.key]&&Arena.LIB[r.key].name?Arena.LIB[r.key].name:r.key)+
-        '</td><td class="n">'+fmt(r.you)+'</td><td class="n">'+fmt(r.them)+
-        '</td><td class="n">'+Math.round(r.coop*100)+'%</td>';
-      tb.appendChild(tr);
-    });
-    sum.innerHTML='mean against the field <b>'+fmt(mine/rows.length)+'</b> points per round';
-  }
+  var a4=el('section','ar-act'); a4.id='actTour'; a4.dataset.state='idle';
+  a4.innerHTML='<p class="ar-step">The tournament</p><h2>Everyone plays everyone</h2>'+
+    '<p class="ar-sub">Two hundred rounds against each of twelve classics, with the same 5% noise. Not a simulation: each match is a Markov chain on the joint state, so the engine propagates the distribution forward and reads the exact expected payoff.</p>'+
+    '<div id="like"></div><div id="pct"></div><div class="ar-bars" id="bars"></div>'+
+    '<h3 style="margin:26px 0 2px;font-size:15px">Then three hundred generations</h3>'+
+    '<p class="ar-sub" style="margin-bottom:6px">Everyone starts with an equal share. Strategies scoring above the average grow, the rest shrink. Most lines go to zero; the ones that do not are drawn in colour.</p>'+
+    '<svg class="ar-chart" id="chart" viewBox="0 0 620 210" role="img" aria-label="Population share of each strategy over 300 generations"></svg>'+
+    '<div class="ar-legend" id="legend"></div>'+
+    '<details class="ar-more"><summary>Show the numbers as a table</summary><div id="tbl"></div></details>'+
+    '<div class="ar-verdict" id="verdict"></div>'+
+    '<p style="margin:20px 0 0"><button class="ar-go ar-ghost" id="again">Play again</button></p>';
+  root.appendChild(a4);
 
-  function clearTests(){ tests.innerHTML=''; }
-
-  function showTests(res){
-    var items=[
-      ['Wins the round-robin', 'Ranked '+res.rank+' of '+res.names.length+' by mean score.'],
-      ['Takes over the population', 'Your share after 300 generations: '+Math.round(res.share*100)+'%.'],
-      ['Survives a hostile field', 'Share against 84% defectors and extortionists: '+Math.round(res.hostileShare*100)+'%.']
-    ];
-    tests.innerHTML='';
-    items.forEach(function(it,i){
-      var ok=res.pass[i];
-      var d=document.createElement('div');
-      d.className='ar-test '+(ok?'pass':'fail');
-      d.innerHTML='<b>'+(ok?'✓':'·')+'</b><span>'+it[0]+'<em>'+it[1]+'</em></span>';
-      tests.appendChild(d);
-    });
-  }
-
-  run.addEventListener('click',function(){
-    run.disabled=true; run.textContent='Running…';
-    setTimeout(function(){
-      try {
-        var s=read();
-        showTests(Arena.evaluate(s.p,s.first));
-      } catch(e){
-        tests.innerHTML='<div class="ar-test fail"><b>·</b><span>The tournament failed to run.<em>'+e.message+'</em></span></div>';
-      }
-      run.disabled=false; run.textContent='Run the full tournament';
-    },16);
+  root.addEventListener('click',function(e){
+    var b=e.target.closest('[data-play]'); if(b){ play(+b.dataset.play,+b.dataset.mv); return; }
+    if(e.target.closest('#toTour')) tournament();
+    if(e.target.closest('#again')) reset(true);
   });
+  root.addEventListener('input',function(e){
+    var i=e.target.dataset.g; if(i==null) return;
+    i=+i; genes[i]=+e.target.value;
+    qs('[data-gv="'+i+'"]').textContent=genes[i].toFixed(2);
+    var box=e.target.closest('.ar-gene');
+    if(box.dataset.unseen==='1'){ box.dataset.unseen='0'; touched[i]=true; qs('[data-gi="'+i+'"]').textContent='you set this'; gateTour(); }
+  });
+}
 
-  ids.forEach(function(k){ el[k].addEventListener('input',function(){ draw(); clearTests(); }); });
-  draw();
+function state(id,v){ document.getElementById(id).dataset.state=v; }
+function enable(k,on){ root.querySelectorAll('[data-play="'+k+'"]').forEach(function(b){ b.disabled=!on; }); }
+
+function reset(scroll){
+  counts=[{c:0,n:0},{c:0,n:0},{c:0,n:0},{c:0,n:0}];
+  openers=[]; genes=[1,0,1,0]; first=1; touched=[false,false,false,false];
+  cur=FOES.map(function(f){ return {key:f.key, bot:Arena.sampler(Arena.LIB[f.key].m), i:0, sa:0, sb:0, last:null}; });
+  FOES.forEach(function(f,k){
+    qs('[data-me="'+k+'"]').innerHTML=''; qs('[data-op="'+k+'"]').innerHTML='';
+    qs('[data-sa="'+k+'"]').textContent='0'; qs('[data-sb="'+k+'"]').textContent='0';
+    qs('[data-rd="'+k+'"]').textContent='0 / '+ROUNDS; qs('[data-note="'+k+'"]').textContent='';
+    state('act'+k, k===0?'live':'idle'); enable(k,k===0);
+  });
+  ['genes','gnote','like','pct','bars','legend','verdict','tbl'].forEach(function(id){ document.getElementById(id).innerHTML=''; });
+  document.getElementById('chart').innerHTML='';
+  document.getElementById('toTour').disabled=true;
+  state('actGenes','idle'); state('actTour','idle');
+  if(scroll) document.getElementById('act0').scrollIntoView({behavior:'smooth',block:'center'});
+}
+
+function play(k,intend){
+  var a=cur[k]; if(!a || a.i>=ROUNDS) return;
+  if(a.last===null) openers.push(intend);
+  else { counts[a.last].n++; if(intend===C) counts[a.last].c++; }
+
+  var mine = rnd()<EPS ? 1-intend : intend;
+  var bIntent = a.bot.act(rnd);
+  var theirs = rnd()<EPS ? 1-bIntent : bIntent;
+  a.bot.see(theirs, mine);              // the bot tracks executed moves, as match() does
+
+  a.sa+=Arena.PAY[mine][theirs]; a.sb+=Arena.PAY[theirs][mine];
+  var m=el('span','ar-mv',mine===C?'C':'D'); m.dataset.m=mine===C?'c':'d'; if(mine!==intend) m.dataset.flip='1';
+  qs('[data-me="'+k+'"]').appendChild(m);
+  var o=el('span','ar-mv',theirs===C?'C':'D'); o.dataset.m=theirs===C?'c':'d'; if(theirs!==bIntent) o.dataset.flip='1';
+  qs('[data-op="'+k+'"]').appendChild(o);
+
+  bump(qs('[data-sa="'+k+'"]'),a.sa); bump(qs('[data-sb="'+k+'"]'),a.sb);
+  a.i++; qs('[data-rd="'+k+'"]').textContent=a.i+' / '+ROUNDS;
+  qs('[data-note="'+k+'"]').textContent = mine!==intend
+      ? 'Your move slipped: it came out as '+(mine===C?'cooperate':'defect')+'.'
+      : (theirs!==bIntent ? 'Their move slipped — they did not mean that one.' : '');
+  a.last = mine*2+theirs;
+
+  if(a.i>=ROUNDS){
+    enable(k,false); state('act'+k,'done');
+    if(k+1<FOES.length){ state('act'+(k+1),'live'); enable(k+1,true); document.getElementById('act'+(k+1)).scrollIntoView({behavior:'smooth',block:'center'}); }
+    else { learn(); state('actGenes','live'); document.getElementById('actGenes').scrollIntoView({behavior:'smooth',block:'center'}); }
+  }
+}
+function bump(e,v){ e.textContent=v; e.dataset.up='1'; setTimeout(function(){ delete e.dataset.up; },250); }
+
+// ---------- infer the strategy ------------------------------------------
+function learn(){
+  var box=document.getElementById('genes'); box.innerHTML=''; var unseen=0;
+  counts.forEach(function(c,i){
+    var seen=c.n>=1;
+    genes[i]= seen ? c.c/c.n : 0.5;
+    touched[i]=seen;
+    if(!seen) unseen++;
+    var g=el('div','ar-gene'); g.dataset.unseen=seen?'0':'1';
+    g.innerHTML='<label><span>After <strong>'+LABEL[i]+'</strong>, I cooperate</span>'+
+      '<i data-gi="'+i+'">'+(seen ? c.n+(c.n===1?' time':' times') : 'never came up — you decide')+'</i>'+
+      '<b data-gv="'+i+'">'+genes[i].toFixed(2)+'</b></label>'+
+      '<input type="range" min="0" max="1" step="0.01" value="'+genes[i]+'" data-g="'+i+'" aria-label="Cooperate after '+LABEL[i]+'">';
+    box.appendChild(g);
+  });
+  first = openers.length ? openers.reduce(function(s,v){ return s+(v===C?1:0); },0)/openers.length : 1;
+  var gn=document.getElementById('gnote');
+  gn.dataset.warn = unseen ? '1' : '0';
+  gn.textContent = unseen
+    ? (unseen===1?'One situation':unseen+' situations')+' never came up in your thirty rounds, so there is nothing to read. Set '+(unseen===1?'it':'them')+' yourself to continue — '+(unseen===1?'it is':'they are')+' marked.'
+    : 'All four situations came up, so every number above is yours. Adjust any of them if they do not feel right.';
+  gateTour();
+}
+function gateTour(){
+  document.getElementById('toTour').disabled = !touched.every(Boolean);
+}
+
+// ---------- tournament ---------------------------------------------------
+function tournament(){
+  var res;
+  try { res=Arena.evaluate(genes.slice(), first); }
+  catch(err){ document.getElementById('bars').innerHTML='<p class="ar-fail">The tournament failed to run.</p>'; return; }
+  var n=res.names.length, mine=n-1;
+
+  // behavioural nearest classic: compare cooperation-rate rows of K
+  var best=null;
+  for(var i=0;i<n-1;i++){
+    var s=0; for(var j=0;j<n-1;j++){ var d=res.K[mine][j]-res.K[i][j]; s+=d*d; }
+    var dist=Math.sqrt(s/(n-1));
+    if(!best||dist<best.dist) best={key:res.names[i],dist:dist};
+  }
+  var L=Arena.LIB[best.key];
+  document.getElementById('like').innerHTML='<div class="ar-like"><div class="ar-face">'+L.short+'</div><div>'+
+    '<h3>You play most like '+L.name+'</h3><p>'+L.rule+' '+
+    (best.dist<0.03?'Your choices are all but identical to it.':best.dist<0.12?'Not identical, but closer to it than to any of the other eleven.':'Only loosely — you are some distance from every classic in the field.')+'</p></div></div>';
+
+  // percentile against the 8,192-strategy sweep
+  var sc=res.avg[mine], p=0;
+  while(p<100 && PCTL[p+1]<=sc) p++;
+  document.getElementById('pct').innerHTML='<div class="ar-pct"><b>'+ord(p)+' percentile</b><span>Your mean score is '+sc.toFixed(3)+
+    ' points a round, which beats about '+p+'% of the 8,192 strategies I swept. The best anywhere in that sweep was '+PCTL[100].toFixed(3)+'; the worst was '+PCTL[0].toFixed(3)+'.</span></div>';
+
+  // round-robin: a dot plot, not bars. Every score sits between 1.9 and 2.4, so bars from
+  // zero would all look the same length; dots on a real axis show the spread that exists.
+  var order=res.avg.map(function(v,i){ return {i:i,v:v}; }).sort(function(a,b){ return b.v-a.v; });
+  var lo=Math.floor(order[n-1].v*20)/20, hi=Math.ceil(order[0].v*20)/20, span=hi-lo||1;
+  var bars=document.getElementById('bars');
+  bars.innerHTML='<div class="ar-axis"><em><span>'+lo.toFixed(2)+'</span><span>'+((lo+hi)/2).toFixed(2)+
+                 '</span><span>'+hi.toFixed(2)+'</span></em></div>';
+  order.forEach(function(o,r){
+    var nm = o.i===mine ? 'You' : (Arena.LIB[res.names[o.i]]||{short:res.names[o.i]}).short;
+    var b=el('div','ar-bar','<i>'+nm+'</i><u><s></s></u><b>'+o.v.toFixed(2)+'</b>');
+    if(o.i===mine) b.dataset.you='1';
+    bars.appendChild(b);
+    setTimeout(function(){ b.querySelector('s').style.left=((o.v-lo)/span*100).toFixed(1)+'%'; }, 32*r+40);
+  });
+  bars.insertAdjacentHTML('beforeend','<p class="ar-axlbl">mean points per round, across all thirteen opponents</p>');
+
+  drawEvo(res, mine);
+  table(res, order, mine);
+  verdict(res, mine, n);
+
+  state('actGenes','done'); state('actTour','live');
+  document.getElementById('actTour').scrollIntoView({behavior:'smooth',block:'start'});
+}
+
+function drawEvo(res,mine){
+  var evo=res.evo, g=evo.length, n=res.names.length;
+  var W=620,H=210, L=34,R=76,T=10,B=24, pw=W-L-R, ph=H-T-B;
+  var end=evo[g-1];
+  // colour the lines worth following: those alive at the end, plus any that peaked high and
+  // then collapsed — a strategy that reaches 100% and dies is the most interesting line here.
+  var peak=[]; for(var i=0;i<n;i++){ var m=0; for(var t=0;t<g;t++) if(evo[t][i]>m) m=evo[t][i]; peak.push(m); }
+  var live=[]; for(var i=0;i<n;i++) if(i!==mine && (end[i]>0.02 || peak[i]>0.25)) live.push(i);
+  live.sort(function(a,b){ return peak[b]-peak[a]; });
+  live=live.slice(0,HUE.length);
+  var col={}; live.forEach(function(i,k){ col[i]=HUE[k%HUE.length]; }); col[mine]=ME;
+
+  var X=function(t){ return L+t/(g-1)*pw; }, Y=function(v){ return T+(1-v)*ph; };
+  var svg=document.getElementById('chart'), parts=[];
+  [0,0.5,1].forEach(function(v){
+    parts.push('<line x1="'+L+'" y1="'+Y(v).toFixed(1)+'" x2="'+(L+pw)+'" y2="'+Y(v).toFixed(1)+'" stroke="var(--line)" stroke-width="1"/>'+
+      '<text x="'+(L-7)+'" y="'+(Y(v)+3.5).toFixed(1)+'" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--dim)">'+(v*100)+'%</text>');
+  });
+  parts.push('<text x="'+L+'" y="'+(H-7)+'" font-size="9.5" font-family="var(--mono)" fill="var(--dim)">gen 0</text>'+
+             '<text x="'+(L+pw)+'" y="'+(H-7)+'" text-anchor="end" font-size="9.5" font-family="var(--mono)" fill="var(--dim)">gen '+(g-1)+'</text>');
+  // dead lines first, then survivors, then you on top
+  var order=[]; for(var k=0;k<n;k++) if(k!==mine && live.indexOf(k)<0) order.push(k);
+  order=order.concat(live); order.push(mine);
+  order.forEach(function(i){
+    var isMe=i===mine, c=col[i]||GRAY;
+    parts.push('<polyline data-s="'+i+'" points="" fill="none" stroke="'+c+'" stroke-width="'+(isMe?2.6:(col[i]?1.8:1))+
+               '" opacity="'+(col[i]?1:.5)+'" stroke-linejoin="round"/>');
+  });
+  svg.innerHTML=parts.join('');
+
+  var lines=order.map(function(i){ return {i:i, el:svg.querySelector('[data-s="'+i+'"]'), pts:[]}; });
+  var t=0, per=Math.max(1,Math.ceil(g/70));
+  (function step(){
+    var stop=Math.min(g,t+per);
+    for(;t<stop;t++) lines.forEach(function(l){ l.pts.push(X(t).toFixed(1)+','+Y(evo[t][l.i]).toFixed(1)); });
+    lines.forEach(function(l){ l.el.setAttribute('points',l.pts.join(' ')); });
+    if(t<g) requestAnimationFrame(step);
+    else {
+      // direct labels, so identity is never carried by colour alone
+      var lab=live.slice(); if(end[mine]>0.02||peak[mine]>0.25) lab.push(mine);
+      var used=[];
+      lab.filter(function(i){ return end[i]>0.02; })
+         .sort(function(a,b){ return end[b]-end[a]; })
+         .forEach(function(i){
+            var y=Y(end[i]); while(used.some(function(u){ return Math.abs(u-y)<11; })) y+=11;
+            used.push(y);
+            var nm=i===mine?'You':(Arena.LIB[res.names[i]]||{short:res.names[i]}).short;
+            svg.insertAdjacentHTML('beforeend','<text x="'+(L+pw+6)+'" y="'+(y+3.5).toFixed(1)+'" font-size="10" font-family="var(--mono)" fill="'+(col[i]||GRAY)+'" font-weight="'+(i===mine?'700':'400')+'">'+nm+' '+Math.round(end[i]*100)+'%</text>');
+         });
+      // a line that peaked then collapsed gets named at its peak, where it is actually visible
+      lab.filter(function(i){ return end[i]<=0.02; }).forEach(function(i){
+        var bt=0; for(var t=0;t<g;t++) if(evo[t][i]===peak[i]){ bt=t; break; }
+        var nm=i===mine?'You':(Arena.LIB[res.names[i]]||{short:res.names[i]}).short;
+        var tx=Math.min(X(bt), L+pw-46);
+        svg.insertAdjacentHTML('beforeend','<text x="'+tx.toFixed(1)+'" y="'+(Y(peak[i])-6).toFixed(1)+'" font-size="10" font-family="var(--mono)" fill="'+(col[i]||GRAY)+'">'+nm+' ↓0%</text>');
+      });
+    }
+  })();
+
+  document.getElementById('legend').innerHTML=
+    '<span><u style="background:'+ME+';height:3px"></u>You</span>'+
+    live.map(function(i){ return '<span><u style="background:'+col[i]+';height:3px"></u>'+(Arena.LIB[res.names[i]]||{short:res.names[i]}).short+'</span>'; }).join('')+
+    '<span><u style="background:'+GRAY+'"></u>died out</span>';
+}
+
+function table(res,order,mine){
+  var end=res.evo[res.evo.length-1];
+  var rows=order.map(function(o){
+    var nm=o.i===mine?'You':(Arena.LIB[res.names[o.i]]||{short:res.names[o.i]}).short;
+    return '<tr'+(o.i===mine?' data-you="1"':'')+'><td>'+nm+'</td><td>'+o.v.toFixed(3)+'</td><td>'+(end[o.i]*100).toFixed(1)+'%</td></tr>';
+  }).join('');
+  document.getElementById('tbl').innerHTML='<table class="ar-tbl"><thead><tr><th>Strategy</th><th>Mean score</th><th>Final share</th></tr></thead><tbody>'+rows+'</tbody></table>';
+}
+
+function verdict(res,mine,n){
+  var items=[
+    ['Wins the round-robin','You placed '+ord(res.rank)+' of '+n+' on mean score. 201 of the 8,192 swept strategies manage first place.'],
+    ['Takes over the population','Your share after 300 generations: '+pc(res.share)+'. Only 32 of 8,192 end up dominant.'],
+    ['Survives a hostile world','Against a field that is 85% defectors, extortioners and probers, you end on '+pc(res.hostileShare)+'. 612 of 8,192 hold more than half.']
+  ];
+  var v=document.getElementById('verdict'); v.innerHTML='';
+  items.forEach(function(it,i){
+    var d=el('div','ar-v','<i>'+(res.pass[i]?'✓':'·')+'</i><p>'+it[0]+'<em>'+it[1]+'</em></p>');
+    d.dataset.ok=res.pass[i]?'1':'0';
+    v.appendChild(d);
+  });
+  var k=res.pass.filter(Boolean).length;
+  var msg=k===0?'No tests passed — which is where 7,468 of the 8,192 swept strategies also land. Try forgiving a little more after a defection: it costs you on the table and pays in the population.'
+         :k===1?'One of three. The two evolutionary tests tend to come together; the round-robin pulls against them.'
+         :k===2?'Two of three — the ceiling. Nothing in the 8,192 does better, because winning the table and founding a population are close to incompatible.'
+         :'Three of three. Nothing in my sweep of 8,192 did that, so either you found something outside the grid or I have a bug. I would like to hear about it either way.';
+  v.appendChild(el('div','ar-v','<i>'+k+'</i><p>'+msg+'</p>'));
+}
+function ord(r){ var s=['th','st','nd','rd'], v=r%100; return r+(s[(v-20)%10]||s[v]||s[0]); }
+function pc(x){ return Math.round(x*100)+'%'; }
+
+build(); reset(false);
 })();
 </script>
 </body></html>
