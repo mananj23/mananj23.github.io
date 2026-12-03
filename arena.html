@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prisoner's dilemma arena · Manan Jindal</title><meta name="description" content="Build a memory-one strategy, play it against twelve classics under noise, and see whether it survives evolution. Exact expected payoffs, no sampling.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/funnel-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+<style>
+.ar-grid{display:grid;gap:var(--s-5,20px);grid-template-columns:1fr;margin:28px 0}
+@media(min-width:860px){.ar-grid{grid-template-columns:minmax(0,340px) minmax(0,1fr)}}
+.ar-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px}
+.ar-card h3{margin:0 0 4px;font-size:15px}
+.ar-hint{color:var(--muted);font-size:13px;margin:0 0 14px;line-height:1.5}
+.ar-row{margin:0 0 14px}
+.ar-row label{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-size:13px;margin-bottom:6px}
+.ar-row label b{font-family:var(--mono);font-weight:500;color:var(--ink)}
+.ar-row label i{font-style:normal;color:var(--muted);font-size:12px}
+.ar-row input[type=range]{width:100%;accent-color:var(--cyan);cursor:pointer}
+.ar-val{font-family:var(--mono);color:var(--cyan);font-size:13px}
+.ar-presets{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 16px}
+.ar-presets button{font:inherit;font-size:12px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg2);color:var(--ink);cursor:pointer}
+.ar-presets button:hover{border-color:var(--cyan);color:var(--cyan)}
+.ar-run{font:inherit;font-size:14px;width:100%;padding:11px;border-radius:9px;border:1px solid var(--cyan);background:var(--cyan);color:var(--bg);cursor:pointer;font-weight:600}
+.ar-run:disabled{opacity:.55;cursor:progress}
+table.ar-tbl{width:100%;border-collapse:collapse;font-size:13px}
+table.ar-tbl th,table.ar-tbl td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--line2)}
+table.ar-tbl th:first-child,table.ar-tbl td:first-child{text-align:left}
+table.ar-tbl th{color:var(--muted);font-weight:500;font-size:12px}
+table.ar-tbl td.n{font-family:var(--mono)}
+table.ar-tbl tr.win td.n:nth-child(2){color:var(--mint)}
+table.ar-tbl tr.lose td.n:nth-child(2){color:var(--amber)}
+.ar-tests{display:grid;gap:10px;margin:18px 0 0}
+.ar-test{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--bg2)}
+.ar-test b{flex:0 0 auto;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:var(--line);color:var(--muted)}
+.ar-test.pass b{background:var(--mint);color:var(--bg)}
+.ar-test.fail b{background:var(--amber);color:var(--bg)}
+.ar-test span{font-size:13px;line-height:1.5}
+.ar-test em{font-style:normal;color:var(--muted);display:block;margin-top:2px;font-size:12px}
+.ar-sum{font-family:var(--mono);font-size:13px;color:var(--muted);margin:14px 0 0}
+.ar-sum b{color:var(--ink)}
+</style></head><body>
+<div class="top"><div class="wrap"><a href="index.html"><i aria-hidden="true"></i>Manan Jindal</a><a class="back" href="index.html#work">← All work</a></div></div>
+<main>
+<header class="intro"><div class="wrap">
+<p class="eyebrow">Interactive · Game theory chapter, IIT Kanpur</p>
+<h1>Build a strategy. See if it survives.</h1>
+<p class="dek">The iterated prisoner's dilemma with noise. Set five probabilities, play your strategy against twelve classics, and watch winning the tournament and surviving evolution pull in opposite directions.</p>
+<div class="facts">
+<div><b class="c">0</b><span>samples — every payoff is an exact expectation</span></div>
+<div><b>12</b><span>opponents, from Tit for Tat to Extort-2</span></div>
+<div><b>5%</b><span>noise: every intended move can flip</span></div>
+<div><b>2 / 3</b><span>the most any memory-one strategy reaches — the third is a trade-off, not a gap</span></div>
+</div></div></header>
+
+<article><div class="wrap">
+
+<div class="ar-grid">
+  <div class="ar-card">
+    <h3>Your strategy</h3>
+    <p class="ar-hint">A memory-one agent. Each slider is the chance you cooperate, given what happened last round.</p>
+    <div class="ar-presets" id="presets"></div>
+    <div class="ar-row"><label><b>after we both cooperated</b><span class="ar-val" id="v0">1.00</span></label><input type="range" id="p0" min="0" max="1" step="0.01" value="1"></div>
+    <div class="ar-row"><label><b>I cooperated, they defected</b><span class="ar-val" id="v1">0.00</span></label><input type="range" id="p1" min="0" max="1" step="0.01" value="0"></div>
+    <div class="ar-row"><label><b>I defected, they cooperated</b><span class="ar-val" id="v2">1.00</span></label><input type="range" id="p2" min="0" max="1" step="0.01" value="1"></div>
+    <div class="ar-row"><label><b>after we both defected</b><span class="ar-val" id="v3">0.00</span></label><input type="range" id="p3" min="0" max="1" step="0.01" value="0"></div>
+    <div class="ar-row"><label><b>first move</b><i>no history yet</i><span class="ar-val" id="vf">1.00</span></label><input type="range" id="pf" min="0" max="1" step="0.01" value="1"></div>
+    <button class="ar-run" id="run">Run the full tournament</button>
+  </div>
+
+  <div class="ar-card">
+    <h3>Head to head</h3>
+    <p class="ar-hint">Average points per round over 200 rounds, updating as you move the sliders. Three for mutual cooperation, five for a successful defection, one if you both defect.</p>
+    <table class="ar-tbl"><thead><tr><th>opponent</th><th>you</th><th>them</th><th>you cooperate</th></tr></thead><tbody id="tb"></tbody></table>
+    <p class="ar-sum" id="sum"></p>
+    <div class="ar-tests" id="tests"></div>
+  </div>
+</div>
+
+<h2>The three challenges, and why you cannot pass all of them</h2>
+<p>The first asks whether you top a round-robin on mean score. The second asks whether a population of copies of your strategy, competing with the rest under replicator dynamics, is dominant after 300 generations. The third drops you into a field that is 84% hostile — always-defect, extortionate and probing strategies — and asks whether you still take the majority.</p>
+<p>I swept 8,192 strategies across the five probabilities. <strong>200 of them reach rank 1. Not one of those 200 passes either of the other two.</strong> The best result anywhere in the sweep was two out of three.</p>
+<div class="callout"><b>Every round-robin winner defects after mutual cooperation. That is how it tops the table — it exploits the cooperative strategies — and that is exactly why it is wiped out once the cooperators are gone and it has only itself to play.</b></div>
+<p>So the three are not a checklist. They are a trade-off you can move along but not escape, and finding where you want to sit on it is the actual exercise. If you want a target: <code>[1.00, 0.10, 1.00, 0.70]</code> opening with cooperation passes the second and third and lands fourth in the round-robin.</p>
+
+<h2>Why there is no randomness here</h2>
+<p>Each strategy is a small finite-state machine, so a match between two of them is a Markov chain on the joint state. Rather than simulating rounds and averaging, the engine propagates the joint state distribution forward and reads off the exact expected payoff. No sampling, no seed, no variance — move a slider by 0.01 and the change you see is real rather than noise.</p>
+<p>That matters more than it sounds. With 5% noise and 200 rounds, a sampled tournament needs thousands of repeats before the difference between two similar strategies is distinguishable from the sampling error. Computing the expectation directly removes the question.</p>
+
+<h2>Where it came from</h2>
+<p>I founded IIT Kanpur's game theory chapter and taught it through games played live, which works until someone asks whether a strategy that just won would keep winning. This is the version of that question you can answer rather than argue about.</p>
+
+<h2>Stack</h2>
+<p><code>JavaScript</code> <code>finite-state strategies</code> <code>Markov chains on joint state</code> <code>replicator dynamics</code> <code>no dependencies</code></p>
+
+<div class="next"><a href="index.html#work">← Back to all work</a><a href="precision.html">Next: the precision study →</a></div>
+</div></article></main>
+<footer><div class="wrap wide">© 2026 Manan Jindal · IIT Kanpur · <a href="index.html#contact">Contact</a></div></footer>
+
+<script src="arena-engine.js"></script>
+<script>
+(function(){
+  var ids=['p0','p1','p2','p3','pf'], el={}, out={};
+  ids.forEach(function(k){ el[k]=document.getElementById(k); });
+  ['v0','v1','v2','v3','vf'].forEach(function(k){ out[k]=document.getElementById(k); });
+  var tb=document.getElementById('tb'), sum=document.getElementById('sum'),
+      tests=document.getElementById('tests'), run=document.getElementById('run'),
+      presets=document.getElementById('presets');
+
+  if(typeof Arena==='undefined'){
+    sum.textContent='The arena engine did not load.';
+    return;
+  }
+
+  var PRESETS={
+    'Tit for Tat':[1,0,1,0,1], 'Generous TFT':[1,.35,1,.35,1],
+    'Win-Stay Lose-Shift':[1,0,0,1,1], 'Grim':[1,0,0,0,1],
+    'Always defect':[0,0,0,0,0], 'Always cooperate':[1,1,1,1,1]
+  };
+  Object.keys(PRESETS).forEach(function(name){
+    var b=document.createElement('button');
+    b.type='button'; b.textContent=name;
+    b.addEventListener('click',function(){
+      var v=PRESETS[name];
+      ids.forEach(function(k,i){ el[k].value=v[i]; });
+      draw(); clearTests();
+    });
+    presets.appendChild(b);
+  });
+
+  function read(){
+    var p=[+el.p0.value,+el.p1.value,+el.p2.value,+el.p3.value];
+    return {p:p, first:+el.pf.value};
+  }
+  function fmt(x){ return (Math.round(x*100)/100).toFixed(2); }
+
+  function draw(){
+    var s=read();
+    ['v0','v1','v2','v3'].forEach(function(k,i){ out[k].textContent=fmt(s.p[i]); });
+    out.vf.textContent=fmt(s.first);
+    var rows;
+    try { rows=Arena.preview(s.p,s.first); }
+    catch(e){ sum.textContent='Could not evaluate that strategy.'; return; }
+    tb.innerHTML='';
+    var mine=0;
+    rows.forEach(function(r){
+      mine+=r.you;
+      var tr=document.createElement('tr');
+      tr.className = r.you>r.them+1e-9 ? 'win' : (r.you<r.them-1e-9 ? 'lose' : '');
+      tr.innerHTML='<td>'+(Arena.LIB[r.key]&&Arena.LIB[r.key].name?Arena.LIB[r.key].name:r.key)+
+        '</td><td class="n">'+fmt(r.you)+'</td><td class="n">'+fmt(r.them)+
+        '</td><td class="n">'+Math.round(r.coop*100)+'%</td>';
+      tb.appendChild(tr);
+    });
+    sum.innerHTML='mean against the field <b>'+fmt(mine/rows.length)+'</b> points per round';
+  }
+
+  function clearTests(){ tests.innerHTML=''; }
+
+  function showTests(res){
+    var items=[
+      ['Wins the round-robin', 'Ranked '+res.rank+' of '+res.names.length+' by mean score.'],
+      ['Takes over the population', 'Your share after 300 generations: '+Math.round(res.share*100)+'%.'],
+      ['Survives a hostile field', 'Share against 84% defectors and extortionists: '+Math.round(res.hostileShare*100)+'%.']
+    ];
+    tests.innerHTML='';
+    items.forEach(function(it,i){
+      var ok=res.pass[i];
+      var d=document.createElement('div');
+      d.className='ar-test '+(ok?'pass':'fail');
+      d.innerHTML='<b>'+(ok?'✓':'·')+'</b><span>'+it[0]+'<em>'+it[1]+'</em></span>';
+      tests.appendChild(d);
+    });
+  }
+
+  run.addEventListener('click',function(){
+    run.disabled=true; run.textContent='Running…';
+    setTimeout(function(){
+      try {
+        var s=read();
+        showTests(Arena.evaluate(s.p,s.first));
+      } catch(e){
+        tests.innerHTML='<div class="ar-test fail"><b>·</b><span>The tournament failed to run.<em>'+e.message+'</em></span></div>';
+      }
+      run.disabled=false; run.textContent='Run the full tournament';
+    },16);
+  });
+
+  ids.forEach(function(k){ el[k].addEventListener('input',function(){ draw(); clearTests(); }); });
+  draw();
+})();
+</script>
+</body></html>
