@@ -459,6 +459,23 @@
     </div>
   </section>
 
+  <section class="section" id="precision" aria-labelledby="precision-h">
+    <div class="wrap">
+      <div class="grid">
+        <h2 id="precision-h" class="span-5">Measuring what low precision actually changes</h2>
+        <div class="span-6 start-7 stack-4">
+          <p>A pre-registered study of weight and KV-cache quantization across two model families, on a GPU I rented myself. I recorded the outcome of every individual prompt instead of a benchmark average, and measured the run-to-run noise floor before trusting any comparison.</p>
+          <ul class="facts">
+            <li><b>15.2%</b> of answers changed by a configuration scoring within one question of the baseline</li>
+            <li><b>98.6%</b> of the damage lands on the least-confident quarter of prompts</li>
+            <li>Per-prompt data and a 17-page report released, with the failures included</li>
+          </ul>
+          <a class="link" href="precision.html">Read the precision study</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
   <section class="section" id="paper" aria-labelledby="paper-h">
     <div class="wrap">
       <div class="grid">

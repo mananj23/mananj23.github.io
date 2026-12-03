@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Low-precision inference study · Manan Jindal</title><meta name="description" content="An independent controlled study of weight and KV-cache quantization across two model families: the same benchmark score, one answer in seven different.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/funnel-display-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="assets/fonts/fonts.css">
+<link rel="stylesheet" href="site.css"></head><body>
+<div class="top"><div class="wrap"><a href="index.html"><i aria-hidden="true"></i>Manan Jindal</a><a class="back" href="index.html#work">← All work</a></div></div>
+<main>
+<header class="intro"><div class="wrap">
+<p class="eyebrow">Independent research · Self-funded GPU · November 2026</p>
+<h1>The same benchmark score, one answer in seven different</h1>
+<p class="dek">I measured what low-precision inference actually changes, prompt by prompt, across two model families — and found that the headline number hides almost all of it.</p>
+<div class="facts">
+<div><b class="c">15.2%</b><span>of GSM8K answers changed by a configuration scoring within one question of the baseline</span></div>
+<div><b>0.0000%</b><span>measured noise floor: two identical runs, 17 hours apart, 1,319 prompts, zero disagreement</span></div>
+<div><b>98.6%</b><span>of quantization damage lands on the least-confident quarter of prompts</span></div>
+<div><b>1 / 6,397</b><span>high-confidence prompts damaged by FP8 weights</span></div>
+</div></div></header>
+
+<article><div class="wrap">
+<h2>Context</h2>
+<p>Serving a large language model cheaply means storing its numbers at lower precision. The published evidence for any given scheme is almost always a table of benchmark accuracies with the change from full precision. That design answers one question — <em>does the score move?</em> — and cannot answer the ones a practitioner actually has.</p>
+
+<h2>The problem</h2>
+<p>A benchmark score is an average. Two configurations can land on the same average while disagreeing about which inputs they get right. Nothing in a score table distinguishes those cases, and a validation suite built on aggregate accuracy will report them as equivalent.</p>
+<p>Three questions follow, and none is answerable from published tables: is the measured difference larger than the noise, do the same inputs still get the same answers, and do two quantization schemes applied together behave like the sum of their parts?</p>
+
+<h2>What I built</h2>
+<h3>1. A pre-registered grid</h3>
+<p>Six precision configurations — BF16, FP8 weights, an FP8 KV cache, both together, INT8 W8A8 and INT4 GPTQ — served with <strong>vLLM</strong> on one rented <strong>NVIDIA L40S</strong>. The configuration matrix, tasks, sample sizes and statistical test were committed <em>before</em> the GPU was rented, because the effects turned out smaller than an analysis chosen after seeing the data could manufacture.</p>
+<h3>2. Per-prompt outcomes, not scores</h3>
+<p>Every evaluation records the result of every individual document across <strong>GSM8K</strong> (n&nbsp;=&nbsp;1,319), <strong>MMLU</strong> (n&nbsp;=&nbsp;14,042), <strong>IFEval</strong> (n&nbsp;=&nbsp;541) and <strong>LongBench</strong> (n&nbsp;=&nbsp;4,750), plus a <strong>216-cell throughput grid</strong>. Every behavioural result below follows from that choice and none is recoverable from a score table.</p>
+<h3>3. A measured floor, treated as a gate</h3>
+<p>Configurations are compared with a <strong>paired bootstrap</strong> over the same prompts. Before any comparison, the baseline was evaluated twice, a day apart, and the disagreement between those runs is the floor every claim has to clear.</p>
+<h3>4. A second model family</h3>
+<p>The grid was then repeated on <strong>Qwen2.5-7B-Instruct</strong> — 28 layers and 4 KV heads against Llama's 32 and 8 — to find out which conclusions were about quantization and which were about one model.</p>
+
+<figure>
+<ol class="flow">
+<li><b>1</b><span>Pre-register the grid, tasks and test</span><em>before the GPU</em></li>
+<li><b>2</b><span>Measure the noise floor on a repeated baseline</span><em>the gate</em></li>
+<li class="hot"><b>3</b><span>Record every prompt's outcome, not the average</span><em>where the result lives</em></li>
+<li><b>4</b><span>Repeat the whole grid on a second architecture</span><em>what transfers</em></li>
+</ol>
+<figcaption>The design. Steps 2 and 3 are the ones a score table skips.</figcaption>
+</figure>
+
+<h2>What I found</h2>
+<h3>The score holds still while the behaviour moves</h3>
+<p>FP8 weights with an FP8 KV cache score <strong>70.43%</strong> on GSM8K against the baseline's <strong>70.51%</strong> — one question in 1,319 — while <strong>15.24%</strong> of the answers change. The aggregate is stable because roughly a hundred prompts break and roughly a hundred are repaired. On LongBench, 46% of documents score differently with every aggregate difference statistically indistinguishable from zero.</p>
+
+<h3>The change lands on the model's near-ties</h3>
+<p>MMLU logs per-choice log-likelihoods, so a confidence margin is recoverable for all 14,042 documents. The least-confident <strong>quarter</strong> of prompts carries <strong>98.6%</strong> of all weight-quantization damage. Above 1.75 nats of margin — two-thirds of the set, 6,397 prompts — FP8 weights damaged <strong>one</strong> prompt and an FP8 KV cache damaged <strong>none</strong>.</p>
+<div class="callout"><b>Quantization here does not degrade confident predictions. It reshuffles the model's coin-flips — and whether that is free or expensive depends on where your traffic sits on that distribution, which an aggregate score cannot tell you.</b></div>
+
+<h3>A one-line flag that removes a model</h3>
+<p><code>kv_cache_dtype=fp8</code> costs Llama a quarter of a point on MMLU. On Qwen2.5-7B it takes GSM8K from <strong>80.29% to 0.23%</strong> — generations become unparseable. Same flag, same card, same harness.</p>
+<p>The cause is known and model-specific, and is not my finding: per-tensor FP8 cannot represent Qwen's post-RoPE key outlier channels. What <em>is</em> mine is less flattering. My own verification step ran 100 prompts before the full evaluation, measured 0.00, printed its own warning that a near-zero score means a broken configuration — and returned success. Six GPU-hours then went into evaluating a dead model. The gate now parses its own number and fails closed.</p>
+
+<h2>The result that corrected me</h2>
+<p>My cleanest finding was that two quantizations applied together damage far fewer prompts than independence predicts — replicated on three tasks, intervals well clear of zero. Then I ran the symmetric 2&nbsp;×&nbsp;2 interaction contrast, which counts gains as well as losses and needs no conditioning, and the interaction was <strong>unresolved on all four tasks</strong>.</p>
+<p>The original result was an artifact of its own framing: conditioning on prompts the baseline answered correctly selects the ones it answered luckily, and regression to the mean then looks like structure. Both analyses are in the report, because the disagreement between them is more useful than either.</p>
+
+<h2>Honest limitations</h2>
+<ul>
+<li><strong>This is replication, not discovery.</strong> Thin-margin concentration, flat scores masking churn, and extraction-filter sign flips are all published, several within the last four months. The report names the papers.</li>
+<li><strong>Two models, one GPU.</strong> Enough to show that something does <em>not</em> transfer — the noise floor is 0.0000% on Llama and 0.2274% on Qwen — and nowhere near enough to show that anything does.</li>
+<li><strong>An INT4 AWQ arm was specified and never built</strong>, so the GPTQ-versus-AWQ comparison the study was designed to make did not happen. It is reported as absent rather than dropped.</li>
+</ul>
+
+<h2>What is released</h2>
+<p>Per-prompt outcomes for every configuration on every task, all 216 throughput cells, confidence margins for 14,042 MMLU documents, a provenance record per run, and the full console logs <em>including the failures</em>. Every number in the report is generated from that data by a script; none is typed by hand.</p>
+<div class="callout"><b><a href="https://github.com/mananj23/llm-precision-study">Code, data and the 17-page technical report →</a></b></div>
+
+<h2>Stack</h2>
+<p><code>vLLM</code> <code>llm-compressor</code> <code>lm-evaluation-harness</code> <code>PyTorch</code> <code>FP8 / INT8 / INT4 GPTQ</code> <code>paired bootstrap</code> <code>pandas</code> <code>matplotlib</code></p>
+
+<div class="next"><a href="index.html#work">← Back to all work</a><a href="goldman.html">Next: Goldman Sachs →</a></div>
+</div></article></main>
+<footer><div class="wrap wide">© 2026 Manan Jindal · IIT Kanpur · <a href="index.html#contact">Contact</a></div></footer></body></html>
